@@ -1,0 +1,16 @@
+{
+  "name": "analytics-dashboard",
+  "version": "1.0.0",
+  "description": "Best Buy Cloud Store sales analytics dashboard (reads Azure Stream Analytics results from Blob storage)",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --env-file=.env server.js"
+  },
+  "dependencies": {
+    "@azure/storage-blob": "^12.26.0",
+    "express": "^4.21.2",
+    "mongodb": "^6.22.0"
+  }
+}

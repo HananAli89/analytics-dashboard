@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Best Buy · Live Analytics</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="tag">BEST BUY</span>
+      <div>
+        <h1>Live Analytics</h1>
+        <p class="subtitle">Sales and order operations for the Best Buy Cloud Store</p>
+      </div>
+    </div>
+    <div class="live">
+      <span id="status-dot" class="dot"></span>
+      <span id="status-text">Connecting…</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- KPI cards -->
+    <section class="kpis">
+      <div class="kpi">
+        <p class="eyebrow">Stream revenue</p>
+        <p class="kpi-value" id="kpi-revenue">–</p>
+        <p class="kpi-note">Stream Analytics · all windows</p>
+      </div>
+      <div class="kpi">
+        <p class="eyebrow">Units sold</p>
+        <p class="kpi-value" id="kpi-units">–</p>
+        <p class="kpi-note">Stream Analytics</p>
+      </div>
+      <div class="kpi">
+        <p class="eyebrow">Orders</p>
+        <p class="kpi-value" id="kpi-orders">–</p>
+        <p class="kpi-note" id="kpi-customers">Cosmos DB</p>
+      </div>
+      <div class="kpi">
+        <p class="eyebrow">Avg order value</p>
+        <p class="kpi-value" id="kpi-aov">–</p>
+        <p class="kpi-note">Cosmos DB</p>
+      </div>
+      <div class="kpi">
+        <p class="eyebrow">Fulfilment rate</p>
+        <p class="kpi-value" id="kpi-fulfilment">–</p>
+        <p class="kpi-note">Orders completed by staff</p>
+      </div>
+      <div class="kpi accent">
+        <p class="eyebrow">High-value orders</p>
+        <p class="kpi-value" id="kpi-alerts">–</p>
+        <p class="kpi-note" id="kpi-threshold">Stream Analytics alerts</p>
+      </div>
+    </section>
+
+    <!-- High-value orders -->
+    <section class="panel signal">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow gold">A signal worth watching</p>
+          <h2>High-value orders</h2>
+          <p class="panel-sub" id="signal-sub">Orders above the threshold, flagged by Stream Analytics within seconds of checkout.</p>
+        </div>
+        <span class="badge gold">Live alerts</span>
+      </div>
+      <div id="alert-list" class="alert-list">
+        <p class="empty">No high-value orders yet. Orders above the threshold will appear here.</p>
+      </div>
+    </section>
+
+    <!-- Pipeline + category -->
+    <section class="grid two">
+      <div class="panel">
+        <p class="eyebrow">Order pipeline</p>
+        <h2>From checkout to fulfilment</h2>
+        <p class="panel-sub">Customer places an order → Service Bus → makeline-service → employee completes it in the portal.</p>
+        <div id="pipeline" class="pipeline"></div>
+      </div>
+      <div class="panel">
+        <p class="eyebrow">Sales mix</p>
+        <h2>Revenue by category</h2>
+        <p class="panel-sub">Stream Analytics totals across all 5-minute windows.</p>
+        <div class="doughnut-wrap">
+          <canvas id="category-chart"></canvas>
+          <div class="doughnut-center">
+            <span id="doughnut-total">–</span>
+            <small>revenue</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trend + products -->
+    <section class="grid wide-left">
+      <div class="panel">
+        <p class="eyebrow">Trend</p>
+        <h2>Revenue per 5-minute window</h2>
+        <p class="panel-sub">Each point is one tumbling window from Stream Analytics.</p>
+        <div class="chart-box"><canvas id="window-chart"></canvas></div>
+      </div>
+      <div class="panel">
+        <p class="eyebrow">Best sellers</p>
+        <h2>Top products</h2>
+        <p class="panel-sub">By revenue, from stored orders.</p>
+        <div id="top-products" class="bar-list"></div>
+      </div>
+    </section>
+
+    <!-- Customers -->
+    <section class="panel">
+      <p class="eyebrow">Customer activity</p>
+      <h2>Recent customers</h2>
+      <p class="panel-sub">One row per customer ID, newest activity first.</p>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Orders</th>
+            <th>Total spend</th>
+            <th>Latest order</th>
+            <th>Last activity</th>
+          </tr>
+        </thead>
+        <tbody id="customer-table">
+          <tr><td colspan="5" class="empty">No orders yet.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Category breakdown + live feed -->
+    <section class="grid two">
+      <div class="panel">
+        <p class="eyebrow">Breakdown</p>
+        <h2>Category share</h2>
+        <p class="panel-sub">Units and revenue per category from Stream Analytics.</p>
+        <div id="category-share" class="share-list"></div>
+      </div>
+      <div class="panel">
+        <p class="eyebrow">Live order feed</p>
+        <h2>Latest orders</h2>
+        <p class="panel-sub">Newest orders stored in Cosmos DB.</p>
+        <ul id="order-feed" class="feed">
+          <li class="empty">No orders yet.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      Data: Azure Event Hubs → Stream Analytics (5-minute tumbling windows and high-value alerts) → Blob container
+      <code>analytics-results</code>, and Azure Cosmos DB for MongoDB (<code>orderdb.orders</code>). Refreshes every 15 seconds.
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
