@@ -4,8 +4,8 @@ Live analytics dashboard for the CST8915 Best Buy Cloud Store final project.
 
 It combines two data sources:
 
-- **Azure Stream Analytics results** in the `analytics-results` Blob container: units sold and revenue per product category in 5-minute tumbling windows, plus high-value order alerts.
-- **Azure Cosmos DB for MongoDB** (`orderdb.orders`): order counts, average order value, fulfilment status, customers, top products and the latest orders.
+- **Azure Stream Analytics results** in the `analytics-results` Blob container: units sold and revenue per product category in 5-minute tumbling windows.
+- **Azure Cosmos DB for MongoDB** (`orderdb.orders`): order counts, average order value, fulfilment status, high-value orders, customers, top products and the latest orders.
 
 The page refreshes every 15 seconds.
 
@@ -14,8 +14,8 @@ The page refreshes every 15 seconds.
 | Endpoint | Purpose |
 |---|---|
 | `GET /` | Dashboard page |
-| `GET /api/summary` | Stream Analytics totals per category, revenue per window, high-value alerts |
-| `GET /api/operations` | Order pipeline, customers, top products and recent orders from Cosmos DB |
+| `GET /api/summary` | Stream Analytics totals per category and revenue per window |
+| `GET /api/operations` | Order pipeline, high-value orders, customers, top products and recent orders from Cosmos DB |
 | `GET /health` | Health check |
 
 ## Configuration

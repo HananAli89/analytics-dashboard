@@ -1,7 +1,7 @@
 // Best Buy analytics dashboard
 // Two data sources:
-//   1. Azure Stream Analytics results in Blob storage (sales per category per window, high-value order alerts)
-//   2. Cosmos DB orders collection (order counts, fulfilment status, customers, products, recent orders)
+//   1. Azure Stream Analytics results in Blob storage (sales per category per 5-minute window)
+//   2. Cosmos DB orders collection (order counts, fulfilment status, high-value orders, customers, products, recent orders)
 
 const express = require('express');
 const path = require('path');
@@ -59,21 +59,18 @@ async function getProductNames() {
   return productNames;
 }
 
-// Stream Analytics writes line-separated JSON: one row per line.
-// Category rows have "category"; alert rows have "alertType".
+// Stream Analytics writes line-separated JSON: one result row per line.
 async function readStreamResults() {
   const categoryRows = [];
-  const alertRows = [];
   for await (const blob of containerClient.listBlobsFlat()) {
     const buffer = await containerClient.getBlobClient(blob.name).downloadToBuffer();
     for (const line of buffer.toString('utf8').split('\n')) {
       if (!line.trim()) continue;
       const row = JSON.parse(line);
-      if (row.alertType) alertRows.push(row);
-      else if (row.category) categoryRows.push(row);
+      if (row.category) categoryRows.push(row);
     }
   }
-  return { categoryRows, alertRows };
+  return { categoryRows };
 }
 
 app.get('/health', (req, res) => {
@@ -84,13 +81,13 @@ app.get('/health', (req, res) => {
   });
 });
 
-// Stream Analytics view: totals per category, revenue per 5-minute window, high-value order alerts
+// Stream Analytics view: totals per category and revenue per 5-minute window
 app.get('/api/summary', async (req, res) => {
   if (!containerClient) {
     return res.status(500).json({ error: 'STORAGE_CONNECTION_STRING is not set' });
   }
   try {
-    const { categoryRows, alertRows } = await readStreamResults();
+    const { categoryRows } = await readStreamResults();
 
     const byCategory = {};
     const byWindow = {};
@@ -117,13 +114,6 @@ app.get('/api/summary', async (req, res) => {
         unitsSold: byWindow[windowEnd].unitsSold,
       }));
 
-    // The same order can only appear once per window, but keep the newest copy per order just in case
-    const alertsByOrder = {};
-    for (const a of alertRows) alertsByOrder[a.orderId] = a;
-    const alerts = Object.values(alertsByOrder)
-      .map((a) => ({ ...a, orderTotal: round2(a.orderTotal) }))
-      .sort((a, b) => (a.detectedAt < b.detectedAt ? 1 : -1));
-
     res.json({
       totalRevenue: round2(categories.reduce((sum, c) => sum + c.revenue, 0)),
       totalUnits: categories.reduce((sum, c) => sum + c.unitsSold, 0),
@@ -131,8 +121,6 @@ app.get('/api/summary', async (req, res) => {
       lastWindow: windows.length ? windows[windows.length - 1].windowEnd : null,
       categories,
       windows,
-      alertCount: alerts.length,
-      alerts: alerts.slice(0, 20),
     });
   } catch (err) {
     console.error('Could not read Stream Analytics results:', err.message);
@@ -194,6 +182,9 @@ app.get('/api/operations', async (req, res) => {
       }
     }
 
+    // High-value orders: any stored order at or above the threshold, newest first
+    const highValue = orders.filter((o) => o.total >= HIGH_VALUE_THRESHOLD);
+
     const orderCount = orders.length;
     res.json({
       orderCount,
@@ -201,6 +192,15 @@ app.get('/api/operations', async (req, res) => {
       averageOrderValue: orderCount ? round2(revenue / orderCount) : 0,
       fulfilmentRate: orderCount ? Math.round((statusCounts.Fulfilled / orderCount) * 100) : 0,
       highValueThreshold: HIGH_VALUE_THRESHOLD,
+      highValueCount: highValue.length,
+      highValueOrders: highValue.slice(0, 12).map((o) => ({
+        orderId: o.orderId,
+        customerId: o.customerId,
+        createdAt: o.createdAt,
+        status: o.status,
+        total: round2(o.total),
+        itemCount: o.items.reduce((sum, i) => sum + i.quantity, 0),
+      })),
       statusCounts,
       customers: Object.values(customers)
         .map((c) => ({ ...c, spend: round2(c.spend) }))

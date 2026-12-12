@@ -53,7 +53,7 @@
       <div class="kpi accent">
         <p class="eyebrow">High-value orders</p>
         <p class="kpi-value" id="kpi-alerts">–</p>
-        <p class="kpi-note" id="kpi-threshold">Stream Analytics alerts</p>
+        <p class="kpi-note" id="kpi-threshold">Cosmos DB</p>
       </div>
     </section>
 
@@ -63,9 +63,9 @@
         <div>
           <p class="eyebrow gold">A signal worth watching</p>
           <h2>High-value orders</h2>
-          <p class="panel-sub" id="signal-sub">Orders above the threshold, flagged by Stream Analytics within seconds of checkout.</p>
+          <p class="panel-sub" id="signal-sub">Orders above the threshold, newest first, with their fulfilment status.</p>
         </div>
-        <span class="badge gold">Live alerts</span>
+        <span class="badge gold">Live opportunities</span>
       </div>
       <div id="alert-list" class="alert-list">
         <p class="empty">No high-value orders yet. Orders above the threshold will appear here.</p>
@@ -150,7 +150,7 @@
     </section>
 
     <footer>
-      Data: Azure Event Hubs → Stream Analytics (5-minute tumbling windows and high-value alerts) → Blob container
+      Data: Azure Event Hubs → Stream Analytics (5-minute tumbling windows) → Blob container
       <code>analytics-results</code>, and Azure Cosmos DB for MongoDB (<code>orderdb.orders</code>). Refreshes every 15 seconds.
     </footer>
   </main>

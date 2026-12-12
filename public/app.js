@@ -87,7 +87,6 @@ const windowChart = new Chart($('window-chart'), {
 function renderSummary(s) {
   $('kpi-revenue').textContent = money(s.totalRevenue);
   $('kpi-units').textContent = s.totalUnits.toLocaleString();
-  $('kpi-alerts').textContent = s.alertCount;
 
   // Doughnut
   categoryChart.data.labels = s.categories.map((c) => c.category);
@@ -114,16 +113,6 @@ function renderSummary(s) {
           </div>`;
       }).join('')
     : '<p class="empty">Waiting for the first 5-minute window…</p>';
-
-  // High-value alerts
-  $('alert-list').innerHTML = s.alerts.length
-    ? s.alerts.map((a) => `
-        <div class="alert-card">
-          <div class="amount">${money(a.orderTotal)}</div>
-          <div class="who">Order <strong>${esc(a.orderId)}</strong> · ${a.itemCount} item${a.itemCount === 1 ? '' : 's'}</div>
-          <div class="meta">Customer ${esc(a.customerId)} · flagged ${shortTime(a.detectedAt)}</div>
-        </div>`).join('')
-    : '<p class="empty">No high-value orders yet. Orders above the threshold will appear here.</p>';
 }
 
 // ---------- Cosmos DB panels ----------
@@ -132,8 +121,19 @@ function renderOperations(o) {
   $('kpi-customers').textContent = `${o.customerCount} customers · Cosmos DB`;
   $('kpi-aov').textContent = money(o.averageOrderValue);
   $('kpi-fulfilment').textContent = o.fulfilmentRate + '%';
+  $('kpi-alerts').textContent = o.highValueCount;
   $('kpi-threshold').textContent = `Orders ≥ ${money(o.highValueThreshold)}`;
-  $('signal-sub').textContent = `Orders of ${money(o.highValueThreshold)} or more, flagged by Stream Analytics within seconds of checkout.`;
+  $('signal-sub').textContent = `Orders of ${money(o.highValueThreshold)} or more, newest first, with their fulfilment status.`;
+
+  // High-value orders
+  $('alert-list').innerHTML = o.highValueOrders.length
+    ? o.highValueOrders.map((a) => `
+        <div class="alert-card">
+          <div class="amount">${money(a.total)}</div>
+          <div class="who">Order <strong>${esc(a.orderId)}</strong> · ${a.itemCount} item${a.itemCount === 1 ? '' : 's'}</div>
+          <div class="meta">Customer ${esc(a.customerId)} · ${shortTime(a.createdAt)} · ${pill(a.status)}</div>
+        </div>`).join('')
+    : '<p class="empty">No high-value orders yet. Orders above the threshold will appear here.</p>';
 
   // Pipeline
   const max = Math.max(1, o.orderCount);
