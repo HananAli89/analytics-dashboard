@@ -40,7 +40,7 @@ jobs:
         run: |
           # Replace the Lab 8 tag with a test tag unique to this run.
           test_image="${LAB8_IMAGE%:*}:test-${GITHUB_RUN_ID}"
-          docker pull "$LAB8_IMAGE"
+          docker pull "$LAB8_IMAGE" || true
           docker build --cache-from "$LAB8_IMAGE" --build-arg BUILDKIT_INLINE_CACHE=1 -t "$test_image" .
           docker push "$test_image"
 
